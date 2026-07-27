@@ -1,0 +1,37 @@
+{
+    "best_model_name": "Logistic Regression",
+    "selection_metric": "Balanced Accuracy",
+    "selection_tie_breaker": "ROC AUC",
+    "best_threshold": 0.9400000000000002,
+    "random_state": 42,
+    "cross_validation_folds": 3,
+    "threshold_range": {
+        "start": 0.05,
+        "end": 0.95,
+        "step": 0.01
+    },
+    "model_path": "C:\\Users\\DELL\\Desktop\\DATA ANALYSIT\\Data Analyst Project\\Customer_chrum\\models\\best_model.pkl",
+    "threshold_path": "C:\\Users\\DELL\\Desktop\\DATA ANALYSIT\\Data Analyst Project\\Customer_chrum\\models\\best_threshold.joblib",
+    "model_report_path": "C:\\Users\\DELL\\Desktop\\DATA ANALYSIT\\Data Analyst Project\\Customer_chrum\\reports\\model_comparison.csv",
+    "threshold_report_path": "C:\\Users\\DELL\\Desktop\\DATA ANALYSIT\\Data Analyst Project\\Customer_chrum\\reports\\threshold_analysis.csv",
+    "metrics": {
+        "Accuracy": 0.6439711684841706,
+        "Balanced Accuracy": 0.6552183148852094,
+        "Precision": 0.5833810383548373,
+        "Recall": 0.8689207359066015,
+        "Specificity": 0.44151589386381745,
+        "False Positive Rate": 0.5584841061361825,
+        "F1 Score": 0.6980806470735467,
+        "F2 Score": 0.7914451281438557,
+        "ROC AUC": 0.6885185786566814,
+        "PR AUC": 0.6387893999451557,
+        "MCC": 0.34006645474202796,
+        "Log Loss": 2.887150650140715,
+        "Brier Score": 0.3747710863200594,
+        "Best Threshold": 0.9400000000000002,
+        "True Negatives": 14959,
+        "False Positives": 18922,
+        "False Negatives": 3997,
+        "True Positives": 26496
+    }
+}

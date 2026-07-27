@@ -1,0 +1,188 @@
+
+================================================================================
+                        CUSTOMER CHURN PREDICTION SYSTEM                        
+================================================================================
+
+================================================================================
+                            STEP 1: LOADING DATASETS                            
+================================================================================
+ℹ️  Training Dataset Shape : (440833, 12)
+ℹ️  Testing Dataset Shape  : (64374, 12)
+✅ Datasets Loaded Successfully
+Completed in 0.72 seconds.
+
+================================================================================
+                              STEP 2: DATA PREVIEW                              
+================================================================================
+
+Training Dataset
+   CustomerID   Age  Gender  Tenure  Usage Frequency  Support Calls  Payment Delay Subscription Type Contract Length  Total Spend  Last Interaction  Churn
+0         2.0  30.0  Female    39.0             14.0            5.0           18.0          Standard          Annual        932.0              17.0    1.0
+1         3.0  65.0  Female    49.0              1.0           10.0            8.0             Basic         Monthly        557.0               6.0    1.0
+2         4.0  55.0  Female    14.0              4.0            6.0           18.0             Basic       Quarterly        185.0               3.0    1.0
+3         5.0  58.0    Male    38.0             21.0            7.0            7.0          Standard         Monthly        396.0              29.0    1.0
+4         6.0  23.0    Male    32.0             20.0            5.0            8.0             Basic         Monthly        617.0              20.0    1.0
+
+Testing Dataset
+   CustomerID  Age  Gender  Tenure  Usage Frequency  Support Calls  Payment Delay Subscription Type Contract Length  Total Spend  Last Interaction  Churn
+0           1   22  Female      25               14              4             27             Basic         Monthly          598                 9      1
+1           2   41  Female      28               28              7             13          Standard         Monthly          584                20      0
+2           3   47    Male      27               10              2             29           Premium          Annual          757                21      0
+3           4   35    Male       9               12              5             17           Premium       Quarterly          232                18      0
+4           5   53  Female      58               24              9              2          Standard          Annual          533                18      0
+✅ Dataset Preview Generated
+Completed in 0.02 seconds.
+
+================================================================================
+                          STEP 3: TARGET DISTRIBUTION                           
+================================================================================
+
+Training Dataset
+Churn
+1.0    249999
+0.0    190833
+
+Training Percentage
+Churn
+1.0    56.71
+0.0    43.29
+
+Testing Dataset
+Churn
+0    33881
+1    30493
+
+Testing Percentage
+Churn
+0    52.63
+1    47.37
+✅ Target Distribution Generated
+Completed in 0.03 seconds.
+
+================================================================================
+                       STEP 4: EXPLORATORY DATA ANALYSIS                        
+================================================================================
+✅ Existing EDA Reports Generated
+Completed in 33.90 seconds.
+
+================================================================================
+                      STEP 5: GENERATING ANALYTICS CHARTS                       
+================================================================================
+✅ Target distribution chart generated
+✅ Churn percentage chart generated
+✅ Numeric distribution charts generated
+✅ Correlation heatmap generated
+✅ Categorical churn charts generated
+ℹ️  Charts Generated: 12
+ℹ️  Charts Directory: C:\Users\DELL\Desktop\DATA ANALYSIT\Data Analyst Project\Customer_chrum\reports\charts
+Completed in 11.28 seconds.
+
+================================================================================
+                           STEP 6: DATA PREPROCESSING                           
+================================================================================
+ℹ️  Training Features : (440832, 15)
+ℹ️  Testing Features  : (64374, 15)
+ℹ️  Training Labels   : (440832,)
+ℹ️  Testing Labels    : (64374,)
+✅ Data Preprocessing Completed
+Completed in 2.10 seconds.
+
+================================================================================
+                     STEP 7: MODEL TRAINING AND EVALUATION                      
+================================================================================
+✅ Model Training Completed
+Completed in 123.17 seconds.
+
+================================================================================
+                            STEP 8: MODEL COMPARISON                            
+================================================================================
+              Model  Accuracy  Balanced Accuracy  Precision  Recall  Specificity  False Positive Rate  F1 Score  F2 Score  ROC AUC  PR AUC    MCC  Log Loss  Brier Score  Best Threshold  CV Balanced Accuracy Mean  CV Balanced Accuracy Std  CV F1 Mean  CV F1 Std  CV ROC AUC Mean  CV ROC AUC Std  True Negatives  False Positives  False Negatives  True Positives  Training Time (sec)
+Logistic Regression    0.6440             0.6552     0.5834  0.8689       0.4415               0.5585    0.6981    0.7914   0.6885  0.6388 0.3401    2.8872       0.3748            0.94                     0.9001                    0.0008      0.9050     0.0009           0.9595          0.0003           14959            18922             3997           26496                 0.58
+      Random Forest    0.6302             0.6457     0.5660  0.9410       0.3505               0.6495    0.7068    0.8309   0.7344  0.6523 0.3559    5.5103       0.4486            0.95                     0.9914                    0.0002      0.9913     0.0002           0.9998          0.0000           11874            22007             1798           28695                38.04
+      Decision Tree    0.5101             0.5345     0.4916  0.9982       0.0708               0.9292    0.6587    0.8276   0.5345  0.4915 0.1798   16.8954       0.4899            0.05                     0.9945                    0.0001      0.9944     0.0001           0.9967          0.0001            2400            31481               56           30437                 1.30
+✅ Model Comparison Report Generated
+✅ Model Comparison Chart Generated
+Completed in 1.09 seconds.
+
+================================================================================
+                               STEP 9: BEST MODEL                               
+================================================================================
+Model                        Logistic Regression
+Accuracy                                   0.644
+Balanced Accuracy                         0.6552
+Precision                                 0.5834
+Recall                                    0.8689
+Specificity                               0.4415
+False Positive Rate                       0.5585
+F1 Score                                  0.6981
+F2 Score                                  0.7914
+ROC AUC                                   0.6885
+PR AUC                                    0.6388
+MCC                                       0.3401
+Log Loss                                  2.8872
+Brier Score                               0.3748
+Best Threshold                              0.94
+CV Balanced Accuracy Mean                 0.9001
+CV Balanced Accuracy Std                  0.0008
+CV F1 Mean                                 0.905
+CV F1 Std                                 0.0009
+CV ROC AUC Mean                           0.9595
+CV ROC AUC Std                            0.0003
+True Negatives                             14959
+False Positives                            18922
+False Negatives                             3997
+True Positives                             26496
+Training Time (sec)                         0.58
+✅ Best Model Selected: Logistic Regression
+✅ Best Model Performance Chart Generated
+Completed in 0.39 seconds.
+
+================================================================================
+                       STEP 10: EXPLAINABLE AI WITH SHAP                        
+================================================================================
+✅ SHAP explainability analysis generated
+ℹ️  SHAP rows analysed: 1000
+Completed in 2.77 seconds.
+
+================================================================================
+                                PROJECT SUMMARY                                 
+================================================================================
+Dataset Size (Train) : (440833, 12)
+Dataset Size (Test)  : (64374, 12)
+
+Best Model           : Logistic Regression
+Accuracy             : 0.6440
+Balanced Accuracy    : 0.6552
+Specificity          : 0.4415
+Optimised Threshold  : 0.9400
+Precision            : 0.5834
+Recall               : 0.8689
+F1 Score             : 0.6981
+ROC AUC              : 0.6885
+PR AUC               : 0.6388
+F2 Score             : 0.7914
+MCC                  : 0.3401
+Log Loss             : 2.8872
+Brier Score          : 0.3748
+False Positive Rate  : 0.5585
+CV Balanced Accuracy : 0.9001
+CV F1 Score          : 0.9050
+CV ROC AUC           : 0.9595
+
+Total Execution Time : 175.48 seconds
+Process Memory Usage : 205.56 MB
+System Memory Usage  : 92.0%
+Charts Generated     : 16
+Charts Directory     : C:\Users\DELL\Desktop\DATA ANALYSIT\Data Analyst Project\Customer_chrum\reports\charts
+
+✅ Best Model Saved
+✅ Model Comparison Report Saved
+✅ Project Summary Saved
+✅ EDA Reports Generated
+✅ Analytics Charts Generated
+✅ SHAP Explainability Reports Generated
+✅ Project Completed Successfully
+
+================================================================================
+                                   THANK YOU                                    
+================================================================================

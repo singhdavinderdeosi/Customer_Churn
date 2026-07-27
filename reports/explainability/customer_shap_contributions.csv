@@ -1,0 +1,16 @@
+Feature,Feature Value,SHAP Contribution,Absolute Contribution,Effect
+Age,-0.35147312213414117,0.0,0.0,Neutral contribution
+Tenure,-0.42051800050623306,-0.0,0.0,Neutral contribution
+Usage Frequency,-0.09404516048825352,-0.0,0.0,Neutral contribution
+Support Calls,-0.5225812937307314,0.0,0.0,Neutral contribution
+Payment Delay,-0.9646004318153748,0.0,0.0,Neutral contribution
+Total Spend,-0.546572806186547,-0.0,0.0,Neutral contribution
+Last Interaction,-0.5212616123975754,0.0,0.0,Neutral contribution
+Gender Female,0.0,0.0,0.0,Neutral contribution
+Gender Male,1.0,0.0,0.0,Neutral contribution
+Subscription Type Basic,1.0,0.0,0.0,Neutral contribution
+Subscription Type Premium,0.0,0.0,0.0,Neutral contribution
+Subscription Type Standard,0.0,0.0,0.0,Neutral contribution
+Contract Length Annual,0.0,-0.0,0.0,Neutral contribution
+Contract Length Monthly,1.0,0.0,0.0,Neutral contribution
+Contract Length Quarterly,0.0,-0.0,0.0,Neutral contribution

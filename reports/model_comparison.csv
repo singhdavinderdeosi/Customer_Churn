@@ -1,0 +1,4 @@
+Model,Accuracy,Balanced Accuracy,Precision,Recall,Specificity,False Positive Rate,F1 Score,F2 Score,ROC AUC,PR AUC,MCC,Log Loss,Brier Score,Best Threshold,CV Balanced Accuracy Mean,CV Balanced Accuracy Std,CV F1 Mean,CV F1 Std,CV ROC AUC Mean,CV ROC AUC Std,True Negatives,False Positives,False Negatives,True Positives,Training Time (sec)
+Logistic Regression,0.644,0.6552,0.5834,0.8689,0.4415,0.5585,0.6981,0.7914,0.6885,0.6388,0.3401,2.8872,0.3748,0.94,0.9001,0.0008,0.905,0.0009,0.9595,0.0003,14959,18922,3997,26496,0.58
+Random Forest,0.6302,0.6457,0.566,0.941,0.3505,0.6495,0.7068,0.8309,0.7344,0.6523,0.3559,5.5103,0.4486,0.95,0.9914,0.0002,0.9913,0.0002,0.9998,0.0,11874,22007,1798,28695,38.04
+Decision Tree,0.5101,0.5345,0.4916,0.9982,0.0708,0.9292,0.6587,0.8276,0.5345,0.4915,0.1798,16.8954,0.4899,0.05,0.9945,0.0001,0.9944,0.0001,0.9967,0.0001,2400,31481,56,30437,1.3

@@ -449,6 +449,62 @@ def perform_cross_validation(
 
 
 # ==========================================================
+# Select Threshold (on the VALIDATION set only)
+# ==========================================================
+
+def select_threshold(
+    model,
+    X_val,
+    y_val,
+    model_name
+):
+    """
+    Choose the classification threshold using the validation set.
+
+    This is the only place threshold search happens. The test set
+    is never used to choose a threshold — it is only used, once,
+    to report the metrics that result from the threshold already
+    chosen here. This keeps the final test numbers honest.
+
+    Returns:
+        best_threshold
+        threshold_results_dataframe (scored on validation data)
+    """
+
+    probabilities = get_prediction_probabilities(
+        model,
+        X_val
+    )
+
+    if probabilities is None:
+
+        print(
+            "\nWarning: The model does not support "
+            "probability predictions."
+        )
+
+        print(
+            "A default threshold of 0.50 will be used."
+        )
+
+        return DEFAULT_THRESHOLD, pd.DataFrame()
+
+    probabilities = np.clip(
+        np.asarray(probabilities, dtype=float),
+        1e-15,
+        1 - 1e-15
+    )
+
+    best_threshold, threshold_results_df = optimise_threshold(
+        y_val,
+        probabilities,
+        model_name
+    )
+
+    return best_threshold, threshold_results_df
+
+
+# ==========================================================
 # Evaluate Model
 # ==========================================================
 
@@ -456,14 +512,16 @@ def evaluate_model(
     model,
     X_test,
     y_test,
-    model_name
+    model_name,
+    threshold
 ):
     """
-    Evaluate a trained model using an optimised threshold.
+    Evaluate a trained model on the test set using a threshold
+    that was already chosen on the validation set (see
+    `select_threshold`). No threshold search happens here.
 
     Returns:
         metrics
-        threshold_results_dataframe
         classification_report_text
         confusion_matrix_values
     """
@@ -472,6 +530,8 @@ def evaluate_model(
         model,
         X_test
     )
+
+    best_threshold = threshold
 
     if probabilities is not None:
 
@@ -486,15 +546,6 @@ def evaluate_model(
             1 - 1e-15
         )
 
-        (
-            best_threshold,
-            threshold_results_df
-        ) = optimise_threshold(
-            y_test,
-            probabilities,
-            model_name
-        )
-
         predictions = (
             probabilities >= best_threshold
         ).astype(int)
@@ -507,17 +558,12 @@ def evaluate_model(
         )
 
         print(
-            "The default model predictions and a "
-            "threshold of 0.50 will be used."
+            "The default model predictions will be used."
         )
-
-        best_threshold = DEFAULT_THRESHOLD
 
         predictions = model.predict(
             X_test
         )
-
-        threshold_results_df = pd.DataFrame()
 
     matrix = confusion_matrix(
         y_test,
@@ -690,7 +736,6 @@ def evaluate_model(
 
     return (
         metrics,
-        threshold_results_df,
         report_text,
         matrix
     )
@@ -702,13 +747,19 @@ def evaluate_model(
 
 def save_feature_importance(
     model,
-    model_name
+    model_name,
+    feature_names=None
 ):
     """
     Save tree-based feature importance.
 
     Each model receives a separate report so that reports are
     not overwritten when multiple tree models are trained.
+
+    `feature_names` should be the real, post-encoding column
+    names (e.g. from `preprocessor.get_feature_names_out()`),
+    so the report is actually readable instead of listing raw
+    column indices.
     """
 
     if not hasattr(
@@ -722,14 +773,17 @@ def save_feature_importance(
         exist_ok=True
     )
 
+    n_features = len(model.feature_importances_)
+
+    if feature_names is None or len(feature_names) != n_features:
+        names = [f"Feature {i}" for i in range(n_features)]
+    else:
+        names = list(feature_names)
+
     importance = pd.DataFrame({
 
-        "Feature Index":
-        np.arange(
-            len(
-                model.feature_importances_
-            )
-        ),
+        "Feature":
+        names,
 
         "Importance":
         model.feature_importances_
@@ -777,13 +831,17 @@ def save_feature_importance(
 
 def save_logistic_coefficients(
     model,
-    model_name
+    model_name,
+    feature_names=None
 ):
     """
     Save Logistic Regression coefficients.
 
     Positive coefficients increase predicted churn probability,
     while negative coefficients reduce predicted churn probability.
+
+    `feature_names` should be the real, post-encoding column
+    names (e.g. from `preprocessor.get_feature_names_out()`).
     """
 
     if not hasattr(model, "coef_"):
@@ -803,12 +861,17 @@ def save_logistic_coefficients(
         coefficients[0]
     )
 
+    n_features = len(coefficient_values)
+
+    if feature_names is None or len(feature_names) != n_features:
+        names = [f"Feature {i}" for i in range(n_features)]
+    else:
+        names = list(feature_names)
+
     coefficient_df = pd.DataFrame({
 
-        "Feature Index":
-        np.arange(
-            len(coefficient_values)
-        ),
+        "Feature":
+        names,
 
         "Coefficient":
         coefficient_values,
@@ -935,14 +998,22 @@ def make_json_compatible(value):
 def train_models(
     X_train,
     y_train,
+    X_val,
+    y_val,
     X_test,
-    y_test
+    y_test,
+    feature_names=None
 ):
     """
     Train, validate and compare churn-classification models.
 
     Best-model selection uses balanced accuracy as the primary
     metric and ROC AUC as the tie-breaker.
+
+    The validation set (X_val, y_val) is used only to pick each
+    model's classification threshold. The test set (X_test,
+    y_test) is touched exactly once per model, purely to report
+    final metrics at the threshold already chosen on validation.
     """
 
     os.makedirs(
@@ -1039,18 +1110,16 @@ def train_models(
         )
 
         # --------------------------------------------------
-        # Test-Set Evaluation
+        # Threshold Selection (validation set only)
         # --------------------------------------------------
 
         (
-            metrics,
-            threshold_results_df,
-            classification_report_text,
-            matrix
-        ) = evaluate_model(
+            chosen_threshold,
+            threshold_results_df
+        ) = select_threshold(
             model,
-            X_test,
-            y_test,
+            X_val,
+            y_val,
             name
         )
 
@@ -1059,6 +1128,22 @@ def train_models(
             all_threshold_results.append(
                 threshold_results_df
             )
+
+        # --------------------------------------------------
+        # Test-Set Evaluation (threshold fixed beforehand)
+        # --------------------------------------------------
+
+        (
+            metrics,
+            classification_report_text,
+            matrix
+        ) = evaluate_model(
+            model,
+            X_test,
+            y_test,
+            name,
+            chosen_threshold
+        )
 
         all_classification_reports.append(
             "\n".join([
@@ -1417,12 +1502,14 @@ def train_models(
 
         save_feature_importance(
             model,
-            name
+            name,
+            feature_names
         )
 
         save_logistic_coefficients(
             model,
-            name
+            name,
+            feature_names
         )
 
         # --------------------------------------------------

@@ -1,4 +1,4 @@
 Model,Threshold,True Negatives,False Positives,False Negatives,True Positives
-Logistic Regression,0.9400000000000002,14959,18922,3997,26496
-Decision Tree,0.05,2400,31481,56,30437
-Random Forest,0.9500000000000002,11874,22007,1798,28695
+Logistic Regression,0.43000000000000005,37589,7354,7862,48237
+Decision Tree,0.27,38669,6274,562,55537
+Random Forest,0.13,38313,6630,51,56048

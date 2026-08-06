@@ -1308,16 +1308,17 @@ def main():
             "STEP 1: LOADING DATASETS"
         )
 
-        train_df, test_df = (
+        train_df, val_df, test_df = (
             load_data()
         )
 
         if (
             train_df is None
+            or val_df is None
             or test_df is None
         ):
             raise ValueError(
-                "Training or testing dataset "
+                "Training, validation, or testing dataset "
                 "could not be loaded."
             )
 
@@ -1326,18 +1327,28 @@ def main():
                 "Training dataset is empty."
             )
 
+        if val_df.empty:
+            raise ValueError(
+                "Validation dataset is empty."
+            )
+
         if test_df.empty:
             raise ValueError(
                 "Testing dataset is empty."
             )
 
         print_info(
-            f"Training Dataset Shape : "
+            f"Training Dataset Shape   : "
             f"{train_df.shape}"
         )
 
         print_info(
-            f"Testing Dataset Shape  : "
+            f"Validation Dataset Shape : "
+            f"{val_df.shape}"
+        )
+
+        print_info(
+            f"Testing Dataset Shape    : "
             f"{test_df.shape}"
         )
 
@@ -1554,31 +1565,45 @@ def main():
 
         (
             X_train,
+            X_val,
             X_test,
             y_train,
-            y_test
+            y_val,
+            y_test,
+            feature_names,
         ) = preprocess_data(
             train_df,
+            val_df,
             test_df
         )
 
         print_info(
-            f"Training Features : "
+            f"Training Features   : "
             f"{X_train.shape}"
         )
 
         print_info(
-            f"Testing Features  : "
+            f"Validation Features : "
+            f"{X_val.shape}"
+        )
+
+        print_info(
+            f"Testing Features    : "
             f"{X_test.shape}"
         )
 
         print_info(
-            f"Training Labels   : "
+            f"Training Labels     : "
             f"{y_train.shape}"
         )
 
         print_info(
-            f"Testing Labels    : "
+            f"Validation Labels   : "
+            f"{y_val.shape}"
+        )
+
+        print_info(
+            f"Testing Labels      : "
             f"{y_test.shape}"
         )
 
@@ -1605,8 +1630,11 @@ def main():
         results = train_models(
             X_train,
             y_train,
+            X_val,
+            y_val,
             X_test,
-            y_test
+            y_test,
+            feature_names
         )
 
         if results is None:

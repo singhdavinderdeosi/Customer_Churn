@@ -23,7 +23,7 @@ except Exception as shap_import_error:
     SHAP_AVAILABLE = False
     SHAP_IMPORT_ERROR = str(shap_import_error)
 
-UI_BUILD = "CUSTOMER CHURN • BUILD 4.0"
+UI_BUILD = "CUSTOMER CHURN • BUILD 4.1"
 
 
 # ==========================================================
@@ -1400,55 +1400,289 @@ def show_pipeline_output(result: Optional[subprocess.CompletedProcess]) -> None:
 # DISPLAY HELPERS
 # ==========================================================
 
-def format_score(value) -> str:
+def _is_missing(value: object) -> bool:
+    """Return True for None, NaN, empty strings, and other missing values."""
+
+    if value is None:
+        return True
+
+    if isinstance(value, str):
+        return not value.strip() or value.strip().lower() in {
+            "none",
+            "null",
+            "nan",
+        }
+
     try:
-        return f"{float(value):.4f}"
+        return bool(pd.isna(value))
     except (TypeError, ValueError):
+        return False
+
+
+def safe_text(value: object, default: str = "N/A") -> str:
+    if _is_missing(value):
+        return default
+    return str(value)
+
+
+def safe_int(value: object, default: int = 0) -> int:
+    if _is_missing(value):
+        return default
+
+    try:
+        return int(float(value))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def safe_float(value: object) -> Optional[float]:
+    if _is_missing(value):
+        return None
+
+    try:
+        return float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def format_score(value: object, digits: int = 4) -> str:
+    numeric_value = safe_float(value)
+    if numeric_value is None:
         return "N/A"
+    return f"{numeric_value:.{digits}f}"
+
+
+def format_seconds(value: object) -> str:
+    numeric_value = safe_float(value)
+    if numeric_value is None:
+        return "N/A"
+    return f"{numeric_value:.2f} sec"
+
+
+def format_memory(value: object) -> str:
+    numeric_value = safe_float(value)
+    if numeric_value is None:
+        return "N/A"
+    return f"{numeric_value:.2f} MB"
+
+
+def format_percent_value(value: object) -> str:
+    numeric_value = safe_float(value)
+    if numeric_value is None:
+        return "N/A"
+    return f"{numeric_value:.2f}%"
+
+
+def _has_any_metric(summary: dict, keys: list[str]) -> bool:
+    return any(not _is_missing(summary.get(key)) for key in keys)
 
 
 def display_summary_metrics(summary: dict) -> None:
-    primary = st.columns(5)
+    """Display every supported field from reports/project_summary.json."""
 
-    primary[0].metric(
+    if not isinstance(summary, dict) or not summary:
+        st.info("No project summary is available. Run the ML pipeline first.")
+        return
+
+    status = safe_text(summary.get("status"), "unknown").lower()
+
+    if status != "success":
+        st.info(
+            "The project summary exists, but the pipeline has not completed "
+            "successfully yet. Pending values are displayed as N/A."
+        )
+
+    st.markdown("### Core model metrics")
+    core = st.columns(5)
+    core[0].metric(
         "Best Model",
-        summary.get("best_model", "N/A"),
+        safe_text(summary.get("best_model"), "Not trained"),
     )
-    primary[1].metric(
+    core[1].metric(
         "Accuracy",
         format_score(summary.get("accuracy")),
     )
-    primary[2].metric(
-        "Precision",
-        format_score(summary.get("precision")),
+    core[2].metric(
+        "Balanced Accuracy",
+        format_score(summary.get("balanced_accuracy")),
     )
-    primary[3].metric(
-        "Recall",
-        format_score(summary.get("recall")),
-    )
-    primary[4].metric(
+    core[3].metric(
         "F1 Score",
         format_score(summary.get("f1_score")),
     )
+    core[4].metric(
+        "ROC-AUC",
+        format_score(summary.get("roc_auc")),
+    )
 
-    secondary = st.columns(4)
+    classification = st.columns(5)
+    classification[0].metric(
+        "Precision",
+        format_score(summary.get("precision")),
+    )
+    classification[1].metric(
+        "Recall",
+        format_score(summary.get("recall")),
+    )
+    classification[2].metric(
+        "Specificity",
+        format_score(summary.get("specificity")),
+    )
+    classification[3].metric(
+        "PR-AUC",
+        format_score(summary.get("pr_auc")),
+    )
+    classification[4].metric(
+        "Best Threshold",
+        format_score(summary.get("best_threshold"), digits=3),
+    )
 
-    secondary[0].metric(
+    advanced_keys = [
+        "f2_score",
+        "mcc",
+        "false_positive_rate",
+        "log_loss",
+        "brier_score",
+    ]
+
+    if _has_any_metric(summary, advanced_keys):
+        st.markdown("### Advanced evaluation")
+        advanced = st.columns(5)
+        advanced[0].metric(
+            "F2 Score",
+            format_score(summary.get("f2_score")),
+        )
+        advanced[1].metric(
+            "MCC",
+            format_score(summary.get("mcc")),
+        )
+        advanced[2].metric(
+            "False Positive Rate",
+            format_score(summary.get("false_positive_rate")),
+        )
+        advanced[3].metric(
+            "Log Loss",
+            format_score(summary.get("log_loss")),
+        )
+        advanced[4].metric(
+            "Brier Score",
+            format_score(summary.get("brier_score")),
+        )
+
+    cv_keys = [
+        "cv_balanced_accuracy_mean",
+        "cv_f1_mean",
+        "cv_roc_auc_mean",
+    ]
+
+    if _has_any_metric(summary, cv_keys):
+        st.markdown("### Cross-validation")
+        cv_metrics = st.columns(3)
+        cv_metrics[0].metric(
+            "CV Balanced Accuracy",
+            format_score(summary.get("cv_balanced_accuracy_mean")),
+        )
+        cv_metrics[1].metric(
+            "CV F1 Mean",
+            format_score(summary.get("cv_f1_mean")),
+        )
+        cv_metrics[2].metric(
+            "CV ROC-AUC Mean",
+            format_score(summary.get("cv_roc_auc_mean")),
+        )
+
+    st.markdown("### Dataset and pipeline")
+    dataset = st.columns(5)
+    dataset[0].metric(
         "Training Rows",
-        f"{int(summary.get('training_rows', 0)):,}",
+        f"{safe_int(summary.get('training_rows')):,}",
     )
-    secondary[1].metric(
+    dataset[1].metric(
         "Testing Rows",
-        f"{int(summary.get('testing_rows', 0)):,}",
+        f"{safe_int(summary.get('testing_rows')):,}",
     )
-    secondary[2].metric(
-        "Execution Time",
-        f"{summary.get('execution_time_seconds', 0)} sec",
+    dataset[2].metric(
+        "Training Columns",
+        f"{safe_int(summary.get('training_columns')):,}",
     )
-    secondary[3].metric(
+    dataset[3].metric(
+        "Testing Columns",
+        f"{safe_int(summary.get('testing_columns')):,}",
+    )
+    dataset[4].metric(
         "Charts Generated",
-        summary.get("chart_count", 0),
+        f"{safe_int(summary.get('chart_count')):,}",
     )
+
+    resources = st.columns(4)
+    resources[0].metric(
+        "Execution Time",
+        format_seconds(summary.get("execution_time_seconds")),
+    )
+    resources[1].metric(
+        "Process Memory",
+        format_memory(summary.get("process_memory_mb")),
+    )
+    resources[2].metric(
+        "System Memory",
+        format_percent_value(summary.get("system_memory_percent")),
+    )
+    resources[3].metric(
+        "Live Charts",
+        "Enabled" if bool(summary.get("live_charts_enabled")) else "Disabled",
+    )
+
+    explainability = summary.get("explainable_ai")
+
+    if isinstance(explainability, dict):
+        st.markdown("### Explainable AI artifacts")
+        explainability_metrics = st.columns(4)
+        explainability_metrics[0].metric(
+            "SHAP Status",
+            safe_text(explainability.get("status"), "not_generated")
+            .replace("_", " ")
+            .title(),
+        )
+        explainability_metrics[1].metric(
+            "Rows Explained",
+            f"{safe_int(explainability.get('sampled_rows')):,}",
+        )
+        explainability_metrics[2].metric(
+            "Importance Report",
+            "Available"
+            if not _is_missing(explainability.get("importance_report_path"))
+            else "Not generated",
+        )
+        explainability_metrics[3].metric(
+            "SHAP Charts",
+            str(
+                sum(
+                    not _is_missing(explainability.get(key))
+                    for key in [
+                        "global_chart_path",
+                        "beeswarm_chart_path",
+                    ]
+                )
+            ),
+        )
+
+        if explainability.get("error"):
+            st.warning(
+                "SHAP generation reported an error: "
+                f"{safe_text(explainability.get('error'))}"
+            )
+
+    with st.expander("Artifact locations", expanded=False):
+        st.code(
+            "\n".join(
+                [
+                    f"Model report: {safe_text(summary.get('model_report_path'))}",
+                    f"Pipeline log: {safe_text(summary.get('pipeline_log_path'))}",
+                    f"Charts directory: {safe_text(summary.get('charts_directory'))}",
+                ]
+            ),
+            language="text",
+        )
 
 
 def display_saved_charts(limit: Optional[int] = None) -> None:
@@ -2927,7 +3161,7 @@ if sidebar_summary and sidebar_summary.get("status") == "success":
         <div class="sidebar-foot">
             <b style="color:#f3f7ff">◉ Model Status</b><br>
             <span style="color:#20d6ca">● Pipeline Ready</span><br>
-            Best model: {_safe_text(sidebar_summary.get("best_model", "N/A"))}
+            Best model: {_safe_text(safe_text(sidebar_summary.get("best_model"), "N/A"))}
         </div>
         """,
         unsafe_allow_html=True,
@@ -3870,6 +4104,10 @@ elif page == "📊 Analytics Dashboard":
         ]
     )
 
+    if summary:
+        with st.expander("Complete pipeline summary", expanded=False):
+            display_summary_metrics(summary)
+
     if data is None or data.empty:
         st.warning(
             "Training data was not found. Run the pipeline to populate the analytics dashboard."
@@ -3927,10 +4165,13 @@ elif page == "📊 Analytics Dashboard":
                 column
                 for column in [
                     "Accuracy",
+                    "Balanced Accuracy",
                     "Precision",
                     "Recall",
+                    "Specificity",
                     "F1 Score",
                     "ROC AUC",
+                    "PR AUC",
                 ]
                 if column in report_df.columns
             ]
@@ -4004,10 +4245,15 @@ elif page == "📊 Analytics Dashboard":
 elif page == "🤖 Model Performance":
     compact_header(
         "Model Performance",
-        "Compare accuracy, precision, recall, F1 score, and ROC-AUC across all trained models.",
+        "Review core, threshold, cross-validation, error, and resource metrics for the trained models.",
     )
 
+    summary = load_project_summary()
     report_df = load_model_report()
+
+    if summary:
+        display_summary_metrics(summary)
+        st.markdown("---")
 
     if report_df is None or report_df.empty:
         st.warning("No model report was found.")
@@ -4022,25 +4268,44 @@ elif page == "🤖 Model Performance":
 
             show_pipeline_output(pipeline_result)
 
+            if pipeline_result is not None and pipeline_result.returncode == 0:
+                clear_cached_reports()
+                st.rerun()
+
     elif "Model" not in report_df.columns:
         st.error("The model report must contain a 'Model' column.")
 
     else:
+        st.markdown("### Complete model comparison")
         st.dataframe(
             report_df,
             use_container_width=True,
             hide_index=True,
         )
 
+        supported_metrics = [
+            "Accuracy",
+            "Balanced Accuracy",
+            "Precision",
+            "Recall",
+            "Specificity",
+            "F1 Score",
+            "F2 Score",
+            "ROC AUC",
+            "PR AUC",
+            "MCC",
+            "Log Loss",
+            "Brier Score",
+            "False Positive Rate",
+            "CV Balanced Accuracy Mean",
+            "CV F1 Mean",
+            "CV ROC AUC Mean",
+            "Best Threshold",
+        ]
+
         metric_columns = [
             column
-            for column in [
-                "Accuracy",
-                "Precision",
-                "Recall",
-                "F1 Score",
-                "ROC AUC",
-            ]
+            for column in supported_metrics
             if column in report_df.columns
         ]
 
@@ -4050,42 +4315,73 @@ elif page == "🤖 Model Performance":
                 metric_columns,
             )
 
-            sorted_report = report_df.sort_values(
+            chart_report = report_df[["Model", selected_metric]].copy()
+            chart_report[selected_metric] = pd.to_numeric(
+                chart_report[selected_metric],
+                errors="coerce",
+            )
+            chart_report = chart_report.dropna(subset=[selected_metric])
+
+            lower_is_better = selected_metric in {
+                "Log Loss",
+                "Brier Score",
+                "False Positive Rate",
+            }
+
+            sorted_report = chart_report.sort_values(
                 selected_metric,
-                ascending=False,
+                ascending=lower_is_better,
             )
 
-            best_row = sorted_report.iloc[0]
+            if sorted_report.empty:
+                st.info(
+                    f"The '{selected_metric}' column does not contain numeric values."
+                )
+            else:
+                best_row = sorted_report.iloc[0]
 
-            metric_cards = st.columns(3)
-            metric_cards[0].metric(
-                "Best Model",
-                best_row["Model"],
-            )
-            metric_cards[1].metric(
-                f"Best {selected_metric}",
-                format_score(best_row[selected_metric]),
-            )
-            metric_cards[2].metric(
-                "Models Evaluated",
-                len(report_df),
-            )
+                metric_cards = st.columns(4)
+                metric_cards[0].metric(
+                    "Top Model",
+                    safe_text(best_row["Model"]),
+                )
+                metric_cards[1].metric(
+                    f"Best {selected_metric}",
+                    format_score(best_row[selected_metric]),
+                )
+                metric_cards[2].metric(
+                    "Direction",
+                    "Lower is better" if lower_is_better else "Higher is better",
+                )
+                metric_cards[3].metric(
+                    "Models Evaluated",
+                    len(sorted_report),
+                )
 
-            figure = px.bar(
-                sorted_report,
-                x="Model",
-                y=selected_metric,
-                text_auto=".4f",
-                title=f"{selected_metric} by Model",
-            )
+                figure = px.bar(
+                    sorted_report,
+                    x="Model",
+                    y=selected_metric,
+                    text_auto=".4f",
+                    title=f"{selected_metric} by Model",
+                )
 
-            figure.update_layout(
-                yaxis_range=[0, 1.08]
-            )
+                if selected_metric == "MCC":
+                    figure.add_hline(
+                        y=0,
+                        line_dash="dash",
+                        line_color="rgba(226,232,240,.55)",
+                    )
 
-            st.plotly_chart(
-                style_plotly(figure),
-                use_container_width=True,
+                st.plotly_chart(
+                    style_plotly(figure),
+                    use_container_width=True,
+                    key="model_performance_metric_chart",
+                    config={"displaylogo": False, "responsive": True},
+                )
+        else:
+            st.info(
+                "No supported numeric evaluation metric was found in the model report."
             )
 
         st.markdown("---")
@@ -4100,6 +4396,10 @@ elif page == "🤖 Model Performance":
 
             show_pipeline_output(pipeline_result)
 
+            if pipeline_result is not None and pipeline_result.returncode == 0:
+                clear_cached_reports()
+                st.rerun()
+
 
 # ==========================================================
 # EXPLAINABLE AI PAGE
@@ -4110,6 +4410,58 @@ elif page == "🧠 Explainable AI":
         "Explainable AI",
         "Understand why the model made this prediction",
     )
+
+    pipeline_summary = load_project_summary() or {}
+    saved_explainability = pipeline_summary.get("explainable_ai") or {}
+
+    if isinstance(saved_explainability, dict) and saved_explainability:
+        saved_metrics = st.columns(3)
+        saved_metrics[0].metric(
+            "Pipeline SHAP Status",
+            safe_text(saved_explainability.get("status"), "not_generated")
+            .replace("_", " ")
+            .title(),
+        )
+        saved_metrics[1].metric(
+            "Saved Rows Explained",
+            f"{safe_int(saved_explainability.get('sampled_rows')):,}",
+        )
+        saved_metrics[2].metric(
+            "Saved SHAP Charts",
+            str(
+                sum(
+                    not _is_missing(saved_explainability.get(key))
+                    for key in ["global_chart_path", "beeswarm_chart_path"]
+                )
+            ),
+        )
+
+        if saved_explainability.get("error"):
+            st.warning(
+                "The pipeline could not generate SHAP artifacts: "
+                f"{safe_text(saved_explainability.get('error'))}"
+            )
+
+        saved_chart_paths = [
+            saved_explainability.get("global_chart_path"),
+            saved_explainability.get("beeswarm_chart_path"),
+        ]
+        existing_saved_charts = [
+            Path(path)
+            for path in saved_chart_paths
+            if not _is_missing(path) and Path(path).exists()
+        ]
+
+        if existing_saved_charts:
+            with st.expander("Saved pipeline SHAP charts", expanded=False):
+                saved_columns = st.columns(2)
+                for index, chart_path in enumerate(existing_saved_charts):
+                    with saved_columns[index % 2]:
+                        st.image(
+                            str(chart_path),
+                            caption=chart_path.stem.replace("_", " ").title(),
+                            use_container_width=True,
+                        )
 
     if not SHAP_AVAILABLE:
         st.error(

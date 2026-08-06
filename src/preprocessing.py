@@ -10,9 +10,13 @@ from sklearn.impute import SimpleImputer
 from src.config import MODEL_DIR
 
 
-def preprocess_data(train_df, test_df):
+def preprocess_data(train_df, val_df, test_df):
     """
-    Preprocess training and testing datasets.
+    Preprocess training, validation, and testing datasets.
+
+    The validation set exists so threshold selection never touches
+    the test set: the preprocessor and models are fit on train,
+    tuned on validation, and reported once on test.
 
     Steps:
     1. Remove empty & duplicate rows
@@ -26,6 +30,7 @@ def preprocess_data(train_df, test_df):
     # Remove empty rows & duplicates
     # ======================================================
     train_df = train_df.dropna(how="all").drop_duplicates()
+    val_df = val_df.dropna(how="all").drop_duplicates()
     test_df = test_df.dropna(how="all").drop_duplicates()
 
     # ======================================================
@@ -46,23 +51,27 @@ def preprocess_data(train_df, test_df):
         "Churn"
     ]
 
-    for col in required_columns:
-        if col not in train_df.columns:
-            raise ValueError(f"Missing column in training data: {col}")
-
-        if col not in test_df.columns:
-            raise ValueError(f"Missing column in testing data: {col}")
+    for name, df in (
+        ("training", train_df),
+        ("validation", val_df),
+        ("testing", test_df),
+    ):
+        for col in required_columns:
+            if col not in df.columns:
+                raise ValueError(f"Missing column in {name} data: {col}")
 
     # ======================================================
     # Remove rows with missing target
     # ======================================================
     train_df = train_df.dropna(subset=["Churn"])
+    val_df = val_df.dropna(subset=["Churn"])
     test_df = test_df.dropna(subset=["Churn"])
 
     # ======================================================
     # Remove CustomerID
     # ======================================================
     train_df = train_df.drop(columns=["CustomerID"])
+    val_df = val_df.drop(columns=["CustomerID"])
     test_df = test_df.drop(columns=["CustomerID"])
 
     # ======================================================
@@ -70,6 +79,9 @@ def preprocess_data(train_df, test_df):
     # ======================================================
     X_train = train_df.drop(columns=["Churn"])
     y_train = train_df["Churn"].astype(int)
+
+    X_val = val_df.drop(columns=["Churn"])
+    y_val = val_df["Churn"].astype(int)
 
     X_test = test_df.drop(columns=["Churn"])
     y_test = test_df["Churn"].astype(int)
@@ -141,7 +153,20 @@ def preprocess_data(train_df, test_df):
     # Fit & Transform
     # ======================================================
     X_train = preprocessor.fit_transform(X_train)
+    X_val = preprocessor.transform(X_val)
     X_test = preprocessor.transform(X_test)
+
+    # ======================================================
+    # Real Feature Names (for interpretable importance/
+    # coefficient reports, instead of raw column indices)
+    # ======================================================
+    # ColumnTransformer prefixes names with "numerical__" /
+    # "categorical__"; strip that for a cleaner report while
+    # keeping the underlying names unambiguous.
+    feature_names = [
+        name.split("__", 1)[-1]
+        for name in preprocessor.get_feature_names_out()
+    ]
 
     # ======================================================
     # Save Preprocessor
@@ -160,15 +185,21 @@ def preprocess_data(train_df, test_df):
     print("PREPROCESSING COMPLETED")
     print("=" * 60)
 
-    print(f"Training Samples : {len(y_train):,}")
-    print(f"Testing Samples  : {len(y_test):,}")
+    print(f"Training Samples   : {len(y_train):,}")
+    print(f"Validation Samples : {len(y_val):,}")
+    print(f"Testing Samples    : {len(y_test):,}")
 
-    print(f"Training Shape   : {X_train.shape}")
-    print(f"Testing Shape    : {X_test.shape}")
+    print(f"Training Shape     : {X_train.shape}")
+    print(f"Validation Shape   : {X_val.shape}")
+    print(f"Testing Shape      : {X_test.shape}")
 
     print(f"Numeric Features : {len(numerical_features)}")
     print(f"Categorical Features : {len(categorical_features)}")
 
     print("\nPreprocessor saved successfully!")
 
-    return X_train, X_test, y_train, y_test
+    return (
+        X_train, X_val, X_test,
+        y_train, y_val, y_test,
+        feature_names,
+    )
